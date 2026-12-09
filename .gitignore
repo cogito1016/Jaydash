@@ -1,0 +1,17 @@
+# SwiftPM build cache
+.build/
+.swiftpm/
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+
+# build.sh output
+Jaydash.app/
+build.log
+*.log
+
+# Old code archive folder (not committed)
+_to_delete/
+
+# macOS
+.DS_Store
