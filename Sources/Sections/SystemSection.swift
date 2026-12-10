@@ -14,6 +14,15 @@ final class SystemSection: PanelSection {
 
     func makeView() -> AnyView { AnyView(SystemSectionView(m: monitor, prefs: prefs)) }
     func makeAccessory() -> AnyView? { AnyView(SystemAccessory(m: monitor)) }
+
+    // Keep sampling while collapsed: the title row shows the load average and the graphs keep their history
+    func setActivity(_ activity: SectionActivity) {
+        if activity == .off {
+            monitor.stop()
+        } else if !monitor.isRunning {
+            monitor.start(interval: prefs.interval)
+        }
+    }
 }
 
 private struct SystemAccessory: View {

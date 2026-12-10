@@ -2,6 +2,8 @@
 
 **An always-on-top side panel for macOS: your next meeting, system load, top processes, Docker containers, a quick memo, and a real terminal, all in one place.**
 
+> **Why Jaydash?** I work across several monitors, each with one fixed job: code, logs, chat. The small things I need all day (my calendar, a scratchpad, a terminal for one-off commands) never had a home. They lived in extra apps and browser tabs that got buried behind other windows, so I kept reopening them. Jaydash pins them all to one panel at the edge of the screen, always in the same place.
+
 <p align="center">
   <img src="docs/images/jaydash-en.png" alt="Jaydash panel" width="300">
   &nbsp;&nbsp;

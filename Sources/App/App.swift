@@ -264,7 +264,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             if tv.bounds.contains(p) { self.terminal.focus() }
             return event
         }
-        system.start(interval: prefs.interval)
+        updateActivity()
 
         // ⌥⌘\ shows/hides the panel
         hotKey = HotKey(keyCode: UInt32(kVK_ANSI_Backslash), modifiers: UInt32(cmdKey | optionKey)) { [weak self] in
@@ -274,6 +274,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
                                                name: NSApplication.didChangeScreenParametersNotification,
                                                object: nil)
+        // @Published fires before the value changes, so read the new state on the next run loop turn
+        prefs.$collapsed.combineLatest(prefs.$hidden)
+            .dropFirst()
+            .sink { [weak self] _ in DispatchQueue.main.async { self?.updateActivity() } }
+            .store(in: &cancellables)
         prefs.$scale
             .dropFirst()
             .sink { [weak self] _ in DispatchQueue.main.async { self?.applyScale() } }
@@ -537,6 +542,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     @objc private func toggleVisible() {
         if panel.isVisible { panel.orderOut(nil) } else { panel.orderFrontRegardless() }
+        updateActivity()
+    }
+
+    /// Pause polling for whatever is not on screen: everything while the panel is hidden,
+    /// and per section while it is turned off or collapsed
+    private func updateActivity() {
+        let shown = panel?.isVisible ?? false
+        for section in sections {
+            let activity: SectionActivity
+            if !shown || prefs.hidden.contains(section.id) {
+                activity = .off
+            } else if prefs.collapsed.contains(section.id) {
+                activity = .collapsed
+            } else {
+                activity = .open
+            }
+            section.setActivity(activity)
+        }
     }
 
     @objc private func resetPosition() {
@@ -563,7 +586,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     @objc private func setInterval(_ sender: NSMenuItem) {
         guard let v = sender.representedObject as? Double else { return }
         prefs.interval = v
-        system.start(interval: v)
+        if system.isRunning { system.start(interval: v) }
     }
 
     @objc private func setLanguage(_ sender: NSMenuItem) {

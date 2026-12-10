@@ -10,6 +10,8 @@ final class ProcessesSection: PanelSection {
 
     func makeView() -> AnyView { AnyView(ProcessesView(model: model)) }
     func makeAccessory() -> AnyView? { AnyView(ProcessesAccessory(model: model)) }
+    // The title row shows only the sort toggle, so `ps` runs only while the list is on screen
+    func setActivity(_ activity: SectionActivity) { model.setActive(activity == .open) }
 }
 
 // MARK: - Model
@@ -59,7 +61,16 @@ final class ProcessesModel: ObservableObject {
 
     init() {
         refresh()
+    }
+
+    func setActive(_ active: Bool) {
+        guard active != (timer != nil) else { return }
+        timer?.invalidate()
+        timer = nil
+        guard active else { return }
+        refresh()
         let t = Timer(timeInterval: 2.5, repeats: true) { [weak self] _ in self?.refresh() }
+        t.tolerance = 0.25
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }

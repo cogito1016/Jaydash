@@ -11,10 +11,23 @@ protocol PanelSection: AnyObject {
     func makeView() -> AnyView
     /// Extra UI shown to the right of the section title (summary numbers, sort toggle, etc.)
     func makeAccessory() -> AnyView?
+    /// Called when the section becomes visible, collapsed or not shown, so it can pause background polling
+    func setActivity(_ activity: SectionActivity)
+}
+
+/// How much of a section the user can currently see
+enum SectionActivity {
+    /// Panel hidden or section turned off: nothing on screen, stop polling
+    case off
+    /// Only the title row (and its accessory) is visible
+    case collapsed
+    /// Fully expanded
+    case open
 }
 
 extension PanelSection {
     func makeAccessory() -> AnyView? { nil }
+    func setActivity(_ activity: SectionActivity) {}
 }
 
 enum SectionRegistry {

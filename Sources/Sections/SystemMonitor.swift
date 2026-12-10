@@ -73,6 +73,13 @@ final class SystemMonitor: ObservableObject {
         timer = t
     }
 
+    var isRunning: Bool { timer != nil }
+
+    func stop() {
+        timer?.invalidate()
+        timer = nil
+    }
+
     private func tick() {
         let now = ProcessInfo.processInfo.systemUptime
         let dt = max(now - lastTime, 0.05)

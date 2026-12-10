@@ -10,6 +10,7 @@ final class DockerSection: PanelSection {
 
     func makeView() -> AnyView { AnyView(DockerView(model: model)) }
     func makeAccessory() -> AnyView? { AnyView(DockerAccessory(model: model)) }
+    func setActivity(_ activity: SectionActivity) { model.setActivity(activity) }
 }
 
 // MARK: - Model
@@ -43,12 +44,31 @@ final class DockerModel: ObservableObject {
     private let docker: String?
     private var timer: Timer?
     private var busy = false
+    private var activity: SectionActivity = .off
     private let queue = DispatchQueue(label: "hud.docker", qos: .utility)
+
+    /// `docker stats` blocks for 1–2 s and wakes the daemon, so poll less often than the other sections,
+    /// and only ask for per-container CPU/memory while the list is expanded
+    static let openInterval: TimeInterval = 10
+    static let collapsedInterval: TimeInterval = 30
 
     init() {
         docker = DockerModel.findDocker()
         refresh()
-        let t = Timer(timeInterval: 5, repeats: true) { [weak self] _ in self?.refresh() }
+    }
+
+    func setActivity(_ new: SectionActivity) {
+        guard new != activity else { return }
+        let wasOpen = activity == .open
+        activity = new
+        timer?.invalidate()
+        timer = nil
+        guard new != .off else { return }
+        // Refresh right away when the list opens, so CPU/memory show up without waiting a full interval
+        if new == .open && !wasOpen { refresh() }
+        let interval = new == .open ? Self.openInterval : Self.collapsedInterval
+        let t = Timer(timeInterval: interval, repeats: true) { [weak self] _ in self?.refresh() }
+        t.tolerance = interval * 0.1
         RunLoop.main.add(t, forMode: .common)
         timer = t
     }
@@ -76,6 +96,7 @@ final class DockerModel: ObservableObject {
         guard let docker else { status = .notInstalled; return }
         guard !busy else { return }
         busy = true
+        let wantStats = activity == .open
         queue.async { [weak self] in
             guard let ps = Shell.run(docker, ["ps", "-a", "--format", "{{json .}}"], timeout: 8), ps.status == 0 else {
                 DispatchQueue.main.async {
@@ -86,7 +107,7 @@ final class DockerModel: ObservableObject {
                 return
             }
             var list = DockerModel.parsePS(ps.out)
-            if list.contains(where: { $0.isRunning }),
+            if wantStats, list.contains(where: { $0.isRunning }),
                let st = Shell.run(docker, ["stats", "--no-stream", "--format", "{{json .}}"], timeout: 10),
                st.status == 0 {
                 let stats = DockerModel.parseStats(st.out)
