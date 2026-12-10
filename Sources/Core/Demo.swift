@@ -55,21 +55,23 @@ enum Demo {
         let blue = Color(nsColor: .systemBlue), green = Color(nsColor: .systemGreen)
         let orange = Color(nsColor: .systemOrange), purple = Color(nsColor: .systemPurple)
         func item(_ id: String, _ title: String, _ start: Date, _ end: Date, _ color: Color,
-                  allDay: Bool = false, url: String? = nil) -> CalendarModel.Item {
+                  allDay: Bool = false, place: String? = nil, url: String? = nil) -> CalendarModel.Item {
             CalendarModel.Item(id: "demo-\(id)", title: title, start: start, end: end, allDay: allDay,
-                               color: color, location: nil, joinURL: url.flatMap(URL.init(string:)))
+                               color: color, location: place, joinURL: url.flatMap(URL.init(string:)))
         }
         return [
             item("focus", L10n.pick("집중 시간", "Focus time"), today,
                  cal.date(byAdding: .day, value: 1, to: today) ?? now, purple, allDay: true),
             item("standup", L10n.pick("팀 스탠드업", "Team standup"), at(-10), at(5), blue,
-                 url: "https://meet.google.com/abc-defg-hij"),
+                 place: L10n.pick("회의실 3A", "Room 3A"), url: "https://meet.google.com/abc-defg-hij"),
             item("review", L10n.pick("디자인 리뷰", "Design review"), at(35), at(95), green,
-                 url: "https://zoom.us/j/1234567890"),
-            item("oneonone", L10n.pick("1:1 미팅", "1:1 with Alex"), at(150), at(180), orange),
+                 place: L10n.pick("8층 대회의실", "8F Main room"), url: "https://zoom.us/j/1234567890"),
+            item("oneonone", L10n.pick("1:1 미팅", "1:1 with Alex"), at(150), at(180), orange,
+                 place: L10n.pick("포커스룸 2", "Focus room 2")),
             item("planning", L10n.pick("스프린트 계획", "Sprint planning"), tomorrow(10), tomorrow(11), blue,
-                 url: "https://teams.microsoft.com/l/meetup-join/demo"),
-            item("lunch", L10n.pick("팀 점심", "Team lunch"), tomorrow(12, 30), tomorrow(13, 30), orange),
+                 place: L10n.pick("회의실 5B", "Room 5B"), url: "https://teams.microsoft.com/l/meetup-join/demo"),
+            item("lunch", L10n.pick("팀 점심", "Team lunch"), tomorrow(12, 30), tomorrow(13, 30), orange,
+                 place: L10n.pick("1층 라운지", "Lobby lounge")),
         ]
     }
 

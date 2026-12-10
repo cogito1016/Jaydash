@@ -199,9 +199,37 @@ final class CalendarModel: NSObject, ObservableObject {
              end: e.endDate,
              allDay: e.isAllDay,
              color: Color(nsColor: e.calendar?.color ?? .systemBlue),
-             location: e.location,
+             location: place(e),
              joinURL: meetingURL(e))
     }
+
+    /// Where the meeting happens, for display: the location text without video-call links,
+    /// or the booked room resources when the location is empty
+    static func place(_ e: EKEvent) -> String? {
+        if let loc = cleanLocation(e.location) { return loc }
+        let rooms = (e.attendees ?? [])
+            .filter { $0.participantType == .room }
+            .compactMap { $0.name?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return rooms.isEmpty ? nil : rooms.joined(separator: ", ")
+    }
+
+    /// "Room 3A; https://zoom.us/j/123" → "Room 3A". Returns nil when only links (or nothing) remain.
+    static func cleanLocation(_ raw: String?) -> String? {
+        guard var s = raw, !s.isEmpty else { return nil }
+        let link = #"(?i)\b(?:https?://|www\.)\S+|\S*(?:meet\.google\.com|zoom\.us|teams\.microsoft\.com)\S*"#
+        s = s.replacingOccurrences(of: link, with: "", options: .regularExpression)
+        let parts = s.components(separatedBy: CharacterSet(charactersIn: ";\n"))
+            .map { $0.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ",·|-–"))) }
+            .filter { !$0.isEmpty && !videoPlaceholders.contains($0.lowercased()) }
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
+    }
+
+    /// Location text that only says "this is a video call" (Outlook/Teams fill these in automatically)
+    private static let videoPlaceholders: Set<String> = [
+        "microsoft teams meeting", "microsoft teams 모임", "microsoft teams 회의",
+        "zoom", "zoom meeting", "google meet", "teams",
+    ]
 
     // MARK: Month view
 
@@ -565,11 +593,18 @@ private struct FeaturedEventCard: View {
                         .foregroundColor(Palette.text1)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
-                    if let loc = item.location, !loc.isEmpty, !loc.lowercased().hasPrefix("http") {
-                        Label(loc, systemImage: "mappin.and.ellipse")
-                            .font(.ui(10.5 * k))
-                            .foregroundColor(Palette.text3)
-                            .lineLimit(1)
+                    if let loc = item.location {
+                        HStack(spacing: 4 * k) {
+                            Image(systemName: "mappin.and.ellipse")
+                                .font(.system(size: 10 * k, weight: .semibold))
+                                .foregroundColor(item.color)
+                            Text(loc)
+                                .font(.ui(11 * k, .medium))
+                                .foregroundColor(Palette.text2)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
+                        .help(loc)
                     }
                 }
             }
@@ -620,6 +655,22 @@ private struct FeaturedEventCard: View {
     }
 }
 
+/// Compact room/location shown at the end of a list row
+private struct PlaceTag: View {
+    @Environment(\.hudScale) private var k
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.ui(10 * k))
+            .foregroundColor(Palette.text3)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .frame(maxWidth: 96 * k, alignment: .trailing)
+            .help(text)
+    }
+}
+
 private struct EventRow: View {
     @Environment(\.hudScale) private var k
     let item: CalendarModel.Item
@@ -637,7 +688,11 @@ private struct EventRow: View {
                 .font(.ui(11.5 * k))
                 .foregroundColor(Palette.text1)
                 .lineLimit(1)
+                .layoutPriority(1)
             Spacer(minLength: 4 * k)
+            if let loc = item.location {
+                PlaceTag(text: loc)
+            }
             if let url = item.joinURL {
                 IconButton(symbol: "video.fill", tint: Palette.accent, help: S.joinMeeting) {
                     NSWorkspace.shared.open(url)
@@ -799,7 +854,11 @@ private struct DayEventRow: View {
                 .font(.ui(11.5 * k))
                 .foregroundColor(Palette.text1)
                 .lineLimit(1)
+                .layoutPriority(1)
             Spacer(minLength: 4 * k)
+            if let loc = item.location {
+                PlaceTag(text: loc)
+            }
             if let url = item.joinURL, !past {
                 IconButton(symbol: "video.fill", tint: Palette.accent, help: S.joinMeeting) {
                     NSWorkspace.shared.open(url)
@@ -822,7 +881,7 @@ private struct DayEventRow: View {
     private var helpText: String {
         var parts = [item.title]
         if !item.allDay { parts.append("\(Fmt.time.string(from: item.start)) – \(Fmt.time.string(from: item.end))") }
-        if let loc = item.location, !loc.isEmpty { parts.append(loc) }
+        if let loc = item.location { parts.append(loc) }
         return parts.joined(separator: "\n")
     }
 }
