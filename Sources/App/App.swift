@@ -28,7 +28,8 @@ final class HUDPanel: NSPanel {
                   backing: .buffered, defer: false)
         isFloatingPanel = true
         level = .floating
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        // No .fullScreenAuxiliary: the panel stays out of fullscreen spaces (videos, games)
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         backgroundColor = .clear
         isOpaque = false
         hasShadow = true
