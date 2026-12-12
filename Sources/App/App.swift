@@ -419,6 +419,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     func windowDidMove(_ notification: Notification) { saveFrame() }
+    func windowDidChangeOcclusionState(_ notification: Notification) { updateActivity() }
     func windowDidResize(_ notification: Notification) { saveFrame() }
 
     private func saveFrame() {
@@ -549,7 +550,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     /// Pause polling for whatever is not on screen: everything while the panel is hidden,
     /// and per section while it is turned off or collapsed
     private func updateActivity() {
-        let shown = panel?.isVisible ?? false
+        // Not visible also when the user is in a fullscreen space the panel stays out of
+        let shown = (panel?.isVisible ?? false) && (panel?.occlusionState.contains(.visible) ?? false)
         for section in sections {
             let activity: SectionActivity
             if !shown || prefs.hidden.contains(section.id) {
