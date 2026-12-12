@@ -486,6 +486,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         if !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(panel.frame) }) {
             placeDefault()
         }
+        // Games often switch the display resolution when they go fullscreen
+        updateForFullscreenApp()
     }
 
     private func buildStatusItem() {
