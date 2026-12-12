@@ -28,7 +28,8 @@ final class HUDPanel: NSPanel {
                   backing: .buffered, defer: false)
         isFloatingPanel = true
         level = .floating
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        // No .fullScreenAuxiliary: the panel stays out of fullscreen spaces (videos, games)
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         backgroundColor = .clear
         isOpaque = false
         hasShadow = true
@@ -244,6 +245,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     private let menu = NSMenu()
     private var hotKey: HotKey?
     private var placed = false
+    /// Hidden by the user (menu or hotkey)
+    private var userHidden = false
+    /// Hidden for now because another app fills the screen
+    private var autoHidden = false
     private var cancellables = Set<AnyCancellable>()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -284,7 +289,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             .sink { [weak self] _ in DispatchQueue.main.async { self?.applyScale() } }
             .store(in: &cancellables)
 
+        // Step aside while another app fills the screen without a fullscreen space (borderless games, players)
+        let ws = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification] {
+            ws.addObserver(self, selector: #selector(frontAppChanged), name: name, object: nil)
+        }
+
         if let path = Demo.screenshotPath { takeScreenshot(to: path) }
+    }
+
+    // MARK: Fullscreen apps
+
+    @objc private func frontAppChanged() {
+        updateForFullscreenApp()
+        // Games often resize their window right after launching or activating
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.updateForFullscreenApp() }
+    }
+
+    private func updateForFullscreenApp() {
+        guard panel != nil, !userHidden, Demo.screenshotPath == nil else { return }
+        if frontAppFillsScreen() {
+            if panel.isVisible { panel.orderOut(nil); autoHidden = true; updateActivity() }
+        } else if autoHidden {
+            autoHidden = false
+            panel.orderFrontRegardless()
+            updateActivity()
+        }
+    }
+
+    /// True when the frontmost app has a normal window covering the whole screen the panel is on.
+    /// Window bounds need no Screen Recording permission.
+    private func frontAppFillsScreen() -> Bool {
+        guard let front = NSWorkspace.shared.frontmostApplication,
+              front.processIdentifier != ProcessInfo.processInfo.processIdentifier,
+              let screen = panel.screen ?? NSScreen.main,
+              let primary = NSScreen.screens.first,
+              let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+                as? [[String: Any]] else { return false }
+        // Finder's desktop is a full-screen window too
+        if front.bundleIdentifier == "com.apple.finder" { return false }
+        // CG window bounds use a top-left origin on the primary screen
+        let sf = screen.frame
+        let target = CGRect(x: sf.minX, y: primary.frame.maxY - sf.maxY, width: sf.width, height: sf.height)
+        for info in list {
+            guard (info[kCGWindowOwnerPID as String] as? Int32) == front.processIdentifier,
+                  // Normal windows only: overlays (screenshot tools, dimmers) live on higher layers
+                  (info[kCGWindowLayer as String] as? Int) == 0,
+                  let dict = info[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: dict) else { continue }
+            if bounds.insetBy(dx: -1, dy: -1).contains(target) { return true }
+        }
+        return false
     }
 
     // MARK: Screenshot (demo mode)
@@ -418,6 +473,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     func windowDidMove(_ notification: Notification) { saveFrame() }
+    func windowDidChangeOcclusionState(_ notification: Notification) { updateActivity() }
     func windowDidResize(_ notification: Notification) { saveFrame() }
 
     private func saveFrame() {
@@ -430,6 +486,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         if !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(panel.frame) }) {
             placeDefault()
         }
+        // Games often switch the display resolution when they go fullscreen
+        updateForFullscreenApp()
     }
 
     private func buildStatusItem() {
@@ -541,14 +599,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     @objc private func toggleVisible() {
-        if panel.isVisible { panel.orderOut(nil) } else { panel.orderFrontRegardless() }
+        if panel.isVisible {
+            panel.orderOut(nil)
+            userHidden = true
+        } else {
+            panel.orderFrontRegardless()
+            userHidden = false
+        }
+        autoHidden = false
         updateActivity()
     }
 
     /// Pause polling for whatever is not on screen: everything while the panel is hidden,
     /// and per section while it is turned off or collapsed
     private func updateActivity() {
-        let shown = panel?.isVisible ?? false
+        // Not visible also when the user is in a fullscreen space the panel stays out of
+        let shown = (panel?.isVisible ?? false) && (panel?.occlusionState.contains(.visible) ?? false)
         for section in sections {
             let activity: SectionActivity
             if !shown || prefs.hidden.contains(section.id) {
