@@ -565,6 +565,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         }
         addSubmenu(to: menu, S.refreshInterval, intervalMenu)
 
+        addItem(to: menu, S.keepOnTop, #selector(togglePinned), on: prefs.pinned)
         addItem(to: menu, S.clickThrough, #selector(toggleClickThrough), on: prefs.clickThrough)
 
         let languageMenu = NSMenu()
@@ -664,6 +665,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     @objc private func setLanguage(_ sender: NSMenuItem) {
         guard let code = sender.representedObject as? String else { return }
         prefs.language = code
+    }
+
+    @objc private func togglePinned() {
+        prefs.pinned.toggle()
+        applyPinned()
+        if prefs.pinned, panel.isVisible { panel.orderFrontRegardless() }
     }
 
     @objc private func toggleClickThrough() {

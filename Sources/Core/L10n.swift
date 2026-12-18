@@ -48,6 +48,7 @@ enum S {
     static var opacity: String { t("불투명도", "Opacity") }
     static var refreshInterval: String { t("시스템 갱신 주기", "System Refresh Interval") }
     static func seconds(_ n: Int) -> String { t("\(n)초", "\(n)s") }
+    static var keepOnTop: String { t("항상 위에 고정", "Keep on Top") }
     static var clickThrough: String { t("클릭 통과 (아래 창 클릭 가능)", "Click-Through (click windows underneath)") }
     static var launchAtLogin: String { t("로그인 시 자동 실행", "Launch at Login") }
     static var quit: String { t("종료", "Quit") }
