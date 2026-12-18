@@ -39,6 +39,7 @@ enum S {
     // Header / app menu
     static var settings: String { t("설정", "Settings") }
     static var hidePanel: String { t("패널 숨기기", "Hide Panel") }
+    static var bringPanelToFront: String { t("패널 앞으로 가져오기", "Bring Panel to Front") }
     static var showPanel: String { t("패널 보이기", "Show Panel") }
     static var fitHeight: String { t("화면 높이에 맞추기 (헤더 더블클릭)", "Fit to Screen Height (double-click header)") }
     static var resetPosition: String { t("기본 위치로 (왼쪽, 전체 높이)", "Reset Position (left, full height)") }
