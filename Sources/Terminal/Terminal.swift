@@ -128,7 +128,7 @@ struct TerminalPanel: View {
                         // Static SwiftUI rendering of the sample output, so screenshots capture it reliably
                         Text(Demo.terminalLines.joined(separator: "\n"))
                             .font(.system(size: 11 * k, design: .monospaced))
-                            .foregroundColor(SwiftUI.Color(white: 0.88))
+                            .foregroundColor(Palette.terminalFG)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     } else {
                         TerminalHost(session: session, fontSize: 11 * k)
@@ -137,14 +137,14 @@ struct TerminalPanel: View {
                     .frame(height: CGFloat(prefs.terminalHeight) * k)
                     .padding(6 * k)
                     .background(RoundedRectangle(cornerRadius: 8 * k, style: .continuous)
-                        .fill(SwiftUI.Color(red: 0.055, green: 0.059, blue: 0.071)))
+                        .fill(Palette.terminalBG))
                     .overlay(RoundedRectangle(cornerRadius: 8 * k, style: .continuous)
                         .strokeBorder(Palette.cardStroke, lineWidth: 0.5))
                     .clipShape(RoundedRectangle(cornerRadius: 8 * k, style: .continuous))
 
                 // Terminal height handle
                 Capsule()
-                    .fill(SwiftUI.Color.white.opacity(0.16))
+                    .fill(Palette.handle)
                     .frame(width: 30 * k, height: 3)
                     .frame(maxWidth: .infinity)
                     .frame(height: 8 * k)

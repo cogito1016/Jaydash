@@ -403,7 +403,7 @@ private struct ContainerRow: View {
         case "running": return Palette.ok
         case "restarting", "paused": return Palette.warn
         case "dead": return Palette.danger
-        default: return Color.white.opacity(0.25)
+        default: return Palette.neutral
         }
     }
 

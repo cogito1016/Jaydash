@@ -78,6 +78,32 @@ final class HUDHostingView: NSHostingView<SidebarView> {
 /// - Header row: drag to move, double-click to fit screen height / restore
 /// - Four edges and four corners: drag to resize
 /// Clicks anywhere else pass through to the SwiftUI content below.
+/// Opaque panel background. Layer colors are CGColors, which don't follow appearance changes on their own,
+/// so they are resolved again whenever the effective appearance changes.
+final class PanelBackground: NSView {
+    var onAppearanceChange: (() -> Void)?
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        guard let layer else { return }
+        layer.backgroundColor = NSPalette.panel.cgColor
+        layer.borderColor = NSPalette.panelBorder.cgColor
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+        onAppearanceChange?()
+    }
+}
+
 final class WindowChrome: NSView {
     struct Edges: OptionSet, Hashable {
         let rawValue: Int
@@ -185,12 +211,18 @@ final class WindowChrome: NSView {
         let k = scale()
         let w: CGFloat = 36 * k, h: CGFloat = 4
         let pill = NSRect(x: (bounds.width - w) / 2, y: bounds.height - h - 3, width: w, height: h)
-        NSColor(white: 1, alpha: 0.18).setFill()
+        NSPalette.handle.setFill()
         NSBezierPath(roundedRect: pill, xRadius: h / 2, yRadius: h / 2).fill()
     }
 
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
+        needsDisplay = true
+    }
+
+    // The handle color depends on Light/Dark
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
         needsDisplay = true
     }
 
@@ -240,7 +272,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     private var sections: [PanelSection] = []
     private var panel: HUDPanel!
-    private var background: NSView!
+    private var background: PanelBackground!
     private var statusItem: NSStatusItem!
     private let menu = NSMenu()
     private var hotKey: HotKey?
@@ -400,12 +432,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         applyPinned()
 
         // Opaque solid background (nothing shows through)
-        background = NSView()
-        background.wantsLayer = true
+        background = PanelBackground()
         background.autoresizingMask = [.width, .height]
         if let layer = background.layer {
-            layer.backgroundColor = NSColor(srgbRed: 0.086, green: 0.090, blue: 0.102, alpha: 1).cgColor
-            layer.borderColor = NSColor(white: 1, alpha: 0.09).cgColor
             layer.borderWidth = 0.5
             layer.cornerCurve = .continuous
             layer.cornerRadius = 14 * CGFloat(prefs.scale)

@@ -233,14 +233,14 @@ struct MemoPanel: View {
             if !collapsed {
                 MemoEditor(store: store, prefs: prefs, fontSize: 11.5 * k)
                     .frame(height: CGFloat(prefs.memoHeight) * k)
-                    .background(RoundedRectangle(cornerRadius: 8 * k, style: .continuous).fill(Color.black.opacity(0.25)))
+                    .background(RoundedRectangle(cornerRadius: 8 * k, style: .continuous).fill(Palette.editorBG))
                     .overlay(RoundedRectangle(cornerRadius: 8 * k, style: .continuous)
                         .strokeBorder(Palette.cardStroke, lineWidth: 0.5))
                     .clipShape(RoundedRectangle(cornerRadius: 8 * k, style: .continuous))
 
                 // Memo height handle
                 Capsule()
-                    .fill(Color.white.opacity(0.16))
+                    .fill(Palette.handle)
                     .frame(width: 30 * k, height: 3)
                     .frame(maxWidth: .infinity)
                     .frame(height: 8 * k)
@@ -294,7 +294,7 @@ struct MemoPanel: View {
         .foregroundColor(Palette.text3)
         .padding(.horizontal, 6 * k)
         .frame(height: 15 * k)
-        .background(Capsule().fill(Color.white.opacity(0.07)))
+        .background(Capsule().fill(Palette.fill))
         .contentShape(Capsule())
     }
 }
