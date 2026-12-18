@@ -1,6 +1,22 @@
 import SwiftUI
 import AppKit
 
+// MARK: - Theme
+
+/// Color theme. `.system` follows Light/Dark in macOS settings, live.
+enum AppTheme: String, CaseIterable {
+    case system, dark, light
+
+    /// nil lets the panel inherit the system appearance
+    var appearance: NSAppearance? {
+        switch self {
+        case .system: return nil
+        case .dark: return NSAppearance(named: .darkAqua)
+        case .light: return NSAppearance(named: .aqua)
+        }
+    }
+}
+
 // MARK: - Colors
 
 enum Palette {

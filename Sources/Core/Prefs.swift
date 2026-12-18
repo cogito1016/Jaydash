@@ -21,6 +21,9 @@ final class Prefs: ObservableObject {
         }
     }
 
+    /// Color theme (AppTheme.rawValue: system / dark / light)
+    @Published var theme: String { didSet { d.set(theme, forKey: "theme") } }
+
     var opacity: Double { didSet { d.set(opacity, forKey: "panelOpacity") } }
     var clickThrough: Bool { didSet { d.set(clickThrough, forKey: "clickThrough") } }
     /// Keep the panel above other windows (off = a normal window that others can cover)
@@ -38,6 +41,7 @@ final class Prefs: ObservableObject {
             "terminalHeight": 200.0,
             "memoDefaultLang": "markdown",
             "appLanguage": AppLanguage.system.rawValue,
+            "theme": AppTheme.system.rawValue,
         ])
         scale = d.double(forKey: "panelScale")
         opacity = d.double(forKey: "panelOpacity")
@@ -51,6 +55,7 @@ final class Prefs: ObservableObject {
         terminalHeight = d.double(forKey: "terminalHeight")
         memoDefaultLang = d.string(forKey: "memoDefaultLang") ?? "markdown"
         language = Demo.screenshotLanguage?.rawValue ?? d.string(forKey: "appLanguage") ?? AppLanguage.system.rawValue
+        theme = Demo.screenshotTheme?.rawValue ?? d.string(forKey: "theme") ?? AppTheme.system.rawValue
         L10n.selected = AppLanguage(rawValue: language) ?? .system
     }
 

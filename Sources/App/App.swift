@@ -285,6 +285,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             .dropFirst()
             .sink { [weak self] _ in DispatchQueue.main.async { self?.updateActivity() } }
             .store(in: &cancellables)
+        prefs.$theme
+            .dropFirst()
+            .sink { [weak self] value in self?.panel.appearance = (AppTheme(rawValue: value) ?? .system).appearance }
+            .store(in: &cancellables)
         prefs.$scale
             .dropFirst()
             .sink { [weak self] _ in DispatchQueue.main.async { self?.applyScale() } }
@@ -390,7 +394,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     private func buildPanel() {
         panel = HUDPanel(contentRect: NSRect(x: 0, y: 0, width: HUDLayout.baseWidth, height: 600))
-        panel.appearance = NSAppearance(named: .darkAqua)
+        panel.appearance = (AppTheme(rawValue: prefs.theme) ?? .system).appearance
         panel.alphaValue = prefs.opacity
         panel.ignoresMouseEvents = prefs.clickThrough
         applyPinned()
@@ -398,7 +402,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         // Opaque solid background (nothing shows through)
         background = NSView()
         background.wantsLayer = true
-        background.appearance = NSAppearance(named: .darkAqua)
         background.autoresizingMask = [.width, .height]
         if let layer = background.layer {
             layer.backgroundColor = NSColor(srgbRed: 0.086, green: 0.090, blue: 0.102, alpha: 1).cgColor
