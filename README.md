@@ -73,7 +73,7 @@ Docker needs no permission. The section fills in as soon as a `docker` CLI is fo
 | Memo: merge with the block above | **⌫** at the start of a block |
 | Quit | ⋯ → Quit |
 
-The **⋯ menu** has: show/hide sections, which calendars to show, text size (85–150%), opacity, system refresh interval, click-through (the panel ignores the mouse so you can click what's underneath; turn it off from the menu bar icon), language, launch at login, and reset position.
+The **⋯ menu** has: show/hide sections, which calendars to show, text size (85–150%), opacity, system refresh interval, click-through (the panel ignores the mouse so you can click what's underneath; turn it off from the menu bar icon), keep on top (on by default; turn it off and the panel becomes a normal window that others can cover, and a click or **⌥⌘\\** brings it back to the front), language, launch at login, and reset position.
 
 ## Language
 
