@@ -624,6 +624,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         }
         addSubmenu(to: menu, S.language, languageMenu)
 
+        let themeMenu = NSMenu()
+        for theme in AppTheme.allCases {
+            let title: String
+            switch theme {
+            case .system: title = S.themeSystem
+            case .dark: title = S.themeDark
+            case .light: title = S.themeLight
+            }
+            let item = addItem(to: themeMenu, title, #selector(setTheme(_:)), on: prefs.theme == theme.rawValue)
+            item.representedObject = theme.rawValue
+        }
+        addSubmenu(to: menu, S.theme, themeMenu)
+
         menu.addItem(.separator())
         addItem(to: menu, S.launchAtLogin, #selector(toggleLoginItem),
                 on: SMAppService.mainApp.status == .enabled)
@@ -738,6 +751,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     @objc private func setLanguage(_ sender: NSMenuItem) {
         guard let code = sender.representedObject as? String else { return }
         prefs.language = code
+    }
+
+    @objc private func setTheme(_ sender: NSMenuItem) {
+        guard let value = sender.representedObject as? String else { return }
+        prefs.theme = value
     }
 
     @objc private func togglePinned() {

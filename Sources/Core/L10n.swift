@@ -56,6 +56,10 @@ enum S {
     static var language: String { t("언어 / Language", "Language / 언어") }
     static let languageKorean = "한국어"
     static var languageSystem: String { t("시스템 설정 따르기", "System Default") }
+    static var theme: String { t("테마", "Theme") }
+    static var themeSystem: String { t("시스템 설정 따르기", "System Default") }
+    static var themeDark: String { t("다크", "Dark") }
+    static var themeLight: String { t("라이트", "Light") }
     static var loginItemFailed: String { t("로그인 항목 설정 실패", "Couldn't Change Login Item") }
     static var loginItemHint: String {
         t("앱을 /Applications 폴더로 옮긴 뒤 다시 시도해 보세요.", "Move the app to the /Applications folder and try again.")
