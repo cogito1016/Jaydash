@@ -23,6 +23,8 @@ final class Prefs: ObservableObject {
 
     var opacity: Double { didSet { d.set(opacity, forKey: "panelOpacity") } }
     var clickThrough: Bool { didSet { d.set(clickThrough, forKey: "clickThrough") } }
+    /// Keep the panel above other windows (off = a normal window that others can cover)
+    var pinned: Bool { didSet { d.set(pinned, forKey: "pinned") } }
     var interval: Double { didSet { d.set(interval, forKey: "interval") } }
 
     init() {
@@ -30,6 +32,7 @@ final class Prefs: ObservableObject {
             "panelScale": 1.0,
             "panelOpacity": 1.0,
             "clickThrough": false,
+            "pinned": true,
             "interval": 1.0,
             "memoHeight": 160.0,
             "terminalHeight": 200.0,
@@ -39,6 +42,7 @@ final class Prefs: ObservableObject {
         scale = d.double(forKey: "panelScale")
         opacity = d.double(forKey: "panelOpacity")
         clickThrough = d.bool(forKey: "clickThrough")
+        pinned = d.bool(forKey: "pinned")
         interval = d.double(forKey: "interval")
         collapsed = Set(d.stringArray(forKey: "collapsedSections") ?? [])
         hidden = Set(d.stringArray(forKey: "hiddenSections") ?? [])

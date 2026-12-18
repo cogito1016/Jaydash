@@ -392,6 +392,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         panel.appearance = NSAppearance(named: .darkAqua)
         panel.alphaValue = prefs.opacity
         panel.ignoresMouseEvents = prefs.clickThrough
+        applyPinned()
 
         // Opaque solid background (nothing shows through)
         background = NSView()
@@ -434,6 +435,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         placed = true
         panel.delegate = self
         panel.orderFrontRegardless()
+    }
+
+    /// Pinned: above other windows. Unpinned: a normal window that other windows can cover.
+    private func applyPinned() {
+        panel.level = prefs.pinned ? .floating : .normal
     }
 
     /// Default position: left side of the main screen, full height
