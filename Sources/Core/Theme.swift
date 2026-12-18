@@ -19,28 +19,81 @@ enum AppTheme: String, CaseIterable {
 
 // MARK: - Colors
 
+extension NSColor {
+    /// A color that resolves per appearance: `dark` under Dark Aqua, `light` otherwise
+    static func themed(dark: NSColor, light: NSColor) -> NSColor {
+        NSColor(name: nil) { ap in
+            ap.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
+        }
+    }
+
+    static func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> NSColor {
+        NSColor(srgbRed: r, green: g, blue: b, alpha: a)
+    }
+}
+
+extension Color {
+    static func themed(dark: NSColor, light: NSColor) -> Color {
+        Color(nsColor: .themed(dark: dark, light: light))
+    }
+}
+
+/// AppKit versions of the palette, for text views, layers and custom drawing
+enum NSPalette {
+    /// Panel background and border
+    static let panel = NSColor.themed(dark: .rgb(0.086, 0.090, 0.102), light: .rgb(0.945, 0.945, 0.957))
+    static let panelBorder = NSColor.themed(dark: NSColor(white: 1, alpha: 0.09), light: NSColor(white: 0, alpha: 0.12))
+    /// Resize/drag handles
+    static let handle = NSColor.themed(dark: NSColor(white: 1, alpha: 0.18), light: NSColor(white: 0, alpha: 0.18))
+
+    static let accent = NSColor.themed(dark: .rgb(0.42, 0.66, 1.00), light: .rgb(0.13, 0.42, 0.90))
+    static let ok = NSColor.themed(dark: .rgb(0.34, 0.86, 0.54), light: .rgb(0.12, 0.58, 0.30))
+    static let warn = NSColor.themed(dark: .rgb(1.00, 0.72, 0.30), light: .rgb(0.80, 0.48, 0.00))
+    static let danger = NSColor.themed(dark: .rgb(1.00, 0.40, 0.37), light: .rgb(0.86, 0.20, 0.18))
+
+    /// Terminal background and default text
+    static let terminalBG = NSColor.themed(dark: .rgb(0.055, 0.059, 0.071), light: .rgb(0.995, 0.995, 1.0))
+    static let terminalFG = NSColor.themed(dark: NSColor(white: 0.88, alpha: 1), light: NSColor(white: 0.13, alpha: 1))
+}
+
 enum Palette {
-    static let cpu = Color(red: 0.32, green: 0.86, blue: 0.62)
-    static let gpu = Color(red: 0.72, green: 0.56, blue: 1.00)
-    static let mem = Color(red: 0.38, green: 0.70, blue: 1.00)
-    static let netIn = Color(red: 0.30, green: 0.85, blue: 0.95)
-    static let netOut = Color(red: 1.00, green: 0.55, blue: 0.72)
-    static let diskR = Color(red: 1.00, green: 0.82, blue: 0.38)
-    static let diskW = Color(red: 1.00, green: 0.55, blue: 0.35)
+    static let cpu = Color.themed(dark: .rgb(0.32, 0.86, 0.62), light: .rgb(0.06, 0.60, 0.40))
+    static let gpu = Color.themed(dark: .rgb(0.72, 0.56, 1.00), light: .rgb(0.50, 0.33, 0.90))
+    static let mem = Color.themed(dark: .rgb(0.38, 0.70, 1.00), light: .rgb(0.13, 0.45, 0.90))
+    static let netIn = Color.themed(dark: .rgb(0.30, 0.85, 0.95), light: .rgb(0.02, 0.56, 0.70))
+    static let netOut = Color.themed(dark: .rgb(1.00, 0.55, 0.72), light: .rgb(0.86, 0.27, 0.50))
+    static let diskR = Color.themed(dark: .rgb(1.00, 0.82, 0.38), light: .rgb(0.76, 0.54, 0.00))
+    static let diskW = Color.themed(dark: .rgb(1.00, 0.55, 0.35), light: .rgb(0.88, 0.38, 0.12))
 
-    static let accent = Color(red: 0.42, green: 0.66, blue: 1.00)
-    static let ok = Color(red: 0.34, green: 0.86, blue: 0.54)
-    static let warn = Color(red: 1.00, green: 0.72, blue: 0.30)
-    static let danger = Color(red: 1.00, green: 0.40, blue: 0.37)
+    static let accent = Color(nsColor: NSPalette.accent)
+    static let ok = Color(nsColor: NSPalette.ok)
+    static let warn = Color(nsColor: NSPalette.warn)
+    static let danger = Color(nsColor: NSPalette.danger)
 
-    static let text1 = Color.white.opacity(0.94)
-    static let text2 = Color.white.opacity(0.62)
-    static let text3 = Color.white.opacity(0.40)
+    static let text1 = Color.themed(dark: NSColor(white: 1, alpha: 0.94), light: NSColor(white: 0, alpha: 0.88))
+    static let text2 = Color.themed(dark: NSColor(white: 1, alpha: 0.62), light: NSColor(white: 0, alpha: 0.60))
+    static let text3 = Color.themed(dark: NSColor(white: 1, alpha: 0.40), light: NSColor(white: 0, alpha: 0.42))
 
-    static let card = Color.white.opacity(0.06)
-    static let cardStroke = Color.white.opacity(0.07)
-    static let track = Color.white.opacity(0.08)
-    static let hairline = Color.white.opacity(0.08)
+    /// Light theme: white cards on the light gray panel
+    static let card = Color.themed(dark: NSColor(white: 1, alpha: 0.06), light: NSColor(white: 1, alpha: 0.85))
+    static let cardStroke = Color.themed(dark: NSColor(white: 1, alpha: 0.07), light: NSColor(white: 0, alpha: 0.08))
+    static let track = Color.themed(dark: NSColor(white: 1, alpha: 0.08), light: NSColor(white: 0, alpha: 0.09))
+    static let hairline = Color.themed(dark: NSColor(white: 1, alpha: 0.08), light: NSColor(white: 0, alpha: 0.09))
+
+    /// Small control backgrounds (round buttons, chips, segmented controls), weakest to strongest
+    static let fillWeak = Color.themed(dark: NSColor(white: 1, alpha: 0.05), light: NSColor(white: 0, alpha: 0.05))
+    static let fill = Color.themed(dark: NSColor(white: 1, alpha: 0.07), light: NSColor(white: 0, alpha: 0.06))
+    static let fillStrong = Color.themed(dark: NSColor(white: 1, alpha: 0.14), light: NSColor(white: 0, alpha: 0.10))
+    /// Selected row or day
+    static let selection = Color.themed(dark: NSColor(white: 1, alpha: 0.10), light: NSColor(white: 0, alpha: 0.08))
+    static let handle = Color(nsColor: NSPalette.handle)
+    /// Neutral status dot (stopped containers)
+    static let neutral = Color.themed(dark: NSColor(white: 1, alpha: 0.25), light: NSColor(white: 0, alpha: 0.25))
+
+    static let terminalBG = Color(nsColor: NSPalette.terminalBG)
+    static let terminalFG = Color(nsColor: NSPalette.terminalFG)
+    /// Memo editor background
+    static let editorBG = Color.themed(dark: NSColor(white: 0, alpha: 0.25), light: NSColor(white: 1, alpha: 0.9))
 }
 
 func levelColor(_ v: Double, base: Color) -> Color {
@@ -223,7 +276,7 @@ struct IconButton: View {
                 .font(.system(size: 9.5 * k, weight: .bold))
                 .foregroundColor(tint)
                 .frame(width: 22 * k, height: 22 * k)
-                .background(Circle().fill(Color.white.opacity(0.07)))
+                .background(Circle().fill(Palette.fill))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -263,7 +316,7 @@ struct ConfirmButton: View {
                         .font(.system(size: 9 * k, weight: .bold))
                         .foregroundColor(Palette.text3)
                         .frame(width: 22 * k, height: 22 * k)
-                        .background(Circle().fill(Color.white.opacity(0.06)))
+                        .background(Circle().fill(Palette.fill))
                 }
             }
             .contentShape(Rectangle())
@@ -289,14 +342,14 @@ struct MiniSegment<T: Hashable>: View {
                         .foregroundColor(selected ? Palette.text1 : Palette.text3)
                         .padding(.horizontal, 7 * k)
                         .frame(height: 18 * k)
-                        .background(Capsule().fill(selected ? Color.white.opacity(0.14) : Color.clear))
+                        .background(Capsule().fill(selected ? Palette.fillStrong : Color.clear))
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(2 * k)
-        .background(Capsule().fill(Color.white.opacity(0.05)))
+        .background(Capsule().fill(Palette.fillWeak))
     }
 }
 
