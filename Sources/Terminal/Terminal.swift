@@ -17,8 +17,7 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
         view = LocalProcessTerminalView(frame: NSRect(x: 0, y: 0, width: 300, height: 180))
         super.init()
         view.processDelegate = self
-        view.nativeBackgroundColor = NSColor(srgbRed: 0.055, green: 0.059, blue: 0.071, alpha: 1)
-        view.nativeForegroundColor = NSColor(white: 0.88, alpha: 1)
+        applyAppearance(NSAppearance(named: .darkAqua)!)
         view.font = NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular)
         start()
     }
@@ -46,6 +45,28 @@ final class TerminalSession: NSObject, ObservableObject, LocalProcessTerminalVie
         let shellName = (shell as NSString).lastPathComponent
         view.startProcess(executable: shell, args: [], environment: envList, execName: "-" + shellName)
     }
+
+    private var isDark: Bool?
+
+    /// SwiftTerm keeps resolved colors, so the panel calls this whenever its appearance changes
+    func applyAppearance(_ appearance: NSAppearance) {
+        let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        guard dark != isDark else { return }
+        isDark = dark
+        appearance.performAsCurrentDrawingAppearance {
+            view.nativeBackgroundColor = NSPalette.terminalBG
+            view.nativeForegroundColor = NSPalette.terminalFG
+        }
+        view.installColors(dark ? SwiftTerm.Color.terminalAppColors : Self.lightANSIColors)
+    }
+
+    /// ANSI colors darkened for a light background; "white" maps to grays so it stays readable
+    private static let lightANSIColors: [SwiftTerm.Color] = ([
+        (0, 0, 0), (180, 36, 25), (28, 128, 36), (150, 108, 0),
+        (38, 76, 200), (156, 40, 160), (16, 124, 148), (118, 118, 118),
+        (96, 96, 96), (214, 52, 40), (40, 152, 52), (176, 132, 0),
+        (64, 100, 228), (184, 62, 186), (28, 150, 172), (70, 70, 70),
+    ] as [(UInt16, UInt16, UInt16)]).map { SwiftTerm.Color(red8: $0.0, green8: $0.1, blue8: $0.2) }
 
     func setFontSize(_ size: CGFloat) {
         guard abs(size - fontSize) > 0.1 else { return }

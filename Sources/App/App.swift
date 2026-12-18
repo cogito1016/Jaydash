@@ -441,6 +441,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
             layer.masksToBounds = true
         }
         panel.contentView = background
+        background.onAppearanceChange = { [weak self] in self?.appearanceChanged() }
+        appearanceChanged()
 
         let root = SidebarView(prefs: prefs, system: system, terminal: terminal, memo: memo,
                                sections: sections) { [weak self] in
@@ -473,6 +475,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     /// Pinned: above other windows. Unpinned: a normal window that other windows can cover.
     private func applyPinned() {
         panel.level = prefs.pinned ? .floating : .normal
+    }
+
+    /// Light/Dark changed (theme menu or, with the system theme, macOS settings)
+    private func appearanceChanged() {
+        terminal.applyAppearance(panel.effectiveAppearance)
     }
 
     /// Default position: left side of the main screen, full height
