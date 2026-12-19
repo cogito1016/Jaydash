@@ -262,18 +262,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
         // Clicking the terminal makes the panel take key input (other apps stay active)
         NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
-            guard let self, event.window === self.panel, let tv = self.terminal?.view, tv.window === self.panel else {
-                return event
-            }
+            guard let self, event.window === self.panel else { return event }
+            // Unpinned, the panel is a normal window: a click brings it back to the front
+            if !self.prefs.pinned { self.panel.orderFrontRegardless() }
+            guard let tv = self.terminal?.view, tv.window === self.panel else { return event }
             let p = tv.convert(event.locationInWindow, from: nil)
             if tv.bounds.contains(p) { self.terminal.focus() }
             return event
         }
         updateActivity()
 
-        // ⌥⌘\ shows/hides the panel
+        // ⌥⌘\ shows/hides the panel (or brings it to the front when unpinned and covered)
         hotKey = HotKey(keyCode: UInt32(kVK_ANSI_Backslash), modifiers: UInt32(cmdKey | optionKey)) { [weak self] in
-            self?.toggleVisible()
+            self?.hotKeyPressed()
         }
 
         NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
@@ -392,6 +393,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         panel.appearance = NSAppearance(named: .darkAqua)
         panel.alphaValue = prefs.opacity
         panel.ignoresMouseEvents = prefs.clickThrough
+        applyPinned()
 
         // Opaque solid background (nothing shows through)
         background = NSView()
@@ -434,6 +436,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         placed = true
         panel.delegate = self
         panel.orderFrontRegardless()
+    }
+
+    /// Pinned: above other windows. Unpinned: a normal window that other windows can cover.
+    private func applyPinned() {
+        panel.level = prefs.pinned ? .floating : .normal
     }
 
     /// Default position: left side of the main screen, full height
@@ -514,7 +521,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
 
-        let toggle = addItem(to: menu, panel.isVisible ? S.hidePanel : S.showPanel, #selector(toggleVisible))
+        // Same action as ⌥⌘\ : an unpinned panel that is covered comes to the front instead of hiding
+        let covered = panel.isVisible && !prefs.pinned && panelIsCovered()
+        let toggle = addItem(to: menu, covered ? S.bringPanelToFront : (panel.isVisible ? S.hidePanel : S.showPanel),
+                             #selector(hotKeyPressed))
         toggle.keyEquivalent = "\\"
         toggle.keyEquivalentModifierMask = [.command, .option]
         addItem(to: menu, S.fitHeight, #selector(toggleFullHeight))
@@ -559,6 +569,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         }
         addSubmenu(to: menu, S.refreshInterval, intervalMenu)
 
+        addItem(to: menu, S.keepOnTop, #selector(togglePinned), on: prefs.pinned)
         addItem(to: menu, S.clickThrough, #selector(toggleClickThrough), on: prefs.clickThrough)
 
         let languageMenu = NSMenu()
@@ -610,6 +621,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         updateActivity()
     }
 
+    @objc private func hotKeyPressed() {
+        if panel.isVisible, !prefs.pinned, panelIsCovered() {
+            panel.orderFrontRegardless()
+            updateActivity()
+        } else {
+            toggleVisible()
+        }
+    }
+
+    /// True when another app's normal window lies over part of the panel.
+    /// Window bounds need no Screen Recording permission.
+    private func panelIsCovered() -> Bool {
+        guard let primary = NSScreen.screens.first,
+              let list = CGWindowListCopyWindowInfo([.optionOnScreenAboveWindow, .excludeDesktopElements],
+                                                    CGWindowID(panel.windowNumber)) as? [[String: Any]] else { return false }
+        // CG window bounds use a top-left origin on the primary screen
+        let f = panel.frame
+        let target = CGRect(x: f.minX, y: primary.frame.maxY - f.maxY, width: f.width, height: f.height)
+        let me = ProcessInfo.processInfo.processIdentifier
+        for info in list {
+            guard (info[kCGWindowOwnerPID as String] as? Int32) != me,
+                  (info[kCGWindowLayer as String] as? Int) == 0,
+                  (info[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                  let dict = info[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: dict) else { continue }
+            if bounds.intersects(target) { return true }
+        }
+        return false
+    }
+
     /// Pause polling for whatever is not on screen: everything while the panel is hidden,
     /// and per section while it is turned off or collapsed
     private func updateActivity() {
@@ -658,6 +699,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     @objc private func setLanguage(_ sender: NSMenuItem) {
         guard let code = sender.representedObject as? String else { return }
         prefs.language = code
+    }
+
+    @objc private func togglePinned() {
+        prefs.pinned.toggle()
+        applyPinned()
+        if prefs.pinned, panel.isVisible { panel.orderFrontRegardless() }
     }
 
     @objc private func toggleClickThrough() {

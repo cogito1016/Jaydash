@@ -39,6 +39,7 @@ enum S {
     // Header / app menu
     static var settings: String { t("설정", "Settings") }
     static var hidePanel: String { t("패널 숨기기", "Hide Panel") }
+    static var bringPanelToFront: String { t("패널 앞으로 가져오기", "Bring Panel to Front") }
     static var showPanel: String { t("패널 보이기", "Show Panel") }
     static var fitHeight: String { t("화면 높이에 맞추기 (헤더 더블클릭)", "Fit to Screen Height (double-click header)") }
     static var resetPosition: String { t("기본 위치로 (왼쪽, 전체 높이)", "Reset Position (left, full height)") }
@@ -48,6 +49,7 @@ enum S {
     static var opacity: String { t("불투명도", "Opacity") }
     static var refreshInterval: String { t("시스템 갱신 주기", "System Refresh Interval") }
     static func seconds(_ n: Int) -> String { t("\(n)초", "\(n)s") }
+    static var keepOnTop: String { t("항상 위에 고정", "Keep on Top") }
     static var clickThrough: String { t("클릭 통과 (아래 창 클릭 가능)", "Click-Through (click windows underneath)") }
     static var launchAtLogin: String { t("로그인 시 자동 실행", "Launch at Login") }
     static var quit: String { t("종료", "Quit") }
