@@ -85,6 +85,10 @@ The UI is available in **English** and **Korean**. By default Jaydash follows th
 
 If you're upgrading from a version without themes, Jaydash keeps the Dark theme you had; new installs start on System Default. Shell prompt themes made for dark backgrounds (for example Powerlevel10k) can be hard to read in Light; use Dark in that case.
 
+<p align="center">
+  <img src="docs/images/jaydash-light-en.png" alt="Jaydash in the light theme" width="300">
+</p>
+
 ## Data and privacy
 
 - Jaydash makes **no network connections** and sends nothing anywhere. The only outbound action is opening a meeting or `localhost` link in your browser when you click it.
