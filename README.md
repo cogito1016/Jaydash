@@ -83,6 +83,8 @@ The UI is available in **English** and **Korean**. By default Jaydash follows th
 
 **⋯ → Theme**: System Default (the default; follows Light/Dark in macOS settings and switches live), Dark, or Light. The memo and terminal follow the theme too.
 
+If you're upgrading from a version without themes, Jaydash keeps the Dark theme you had; new installs start on System Default. Shell prompt themes made for dark backgrounds (for example Powerlevel10k) can be hard to read in Light; use Dark in that case.
+
 ## Data and privacy
 
 - Jaydash makes **no network connections** and sends nothing anywhere. The only outbound action is opening a meeting or `localhost` link in your browser when you click it.

@@ -31,6 +31,15 @@ final class Prefs: ObservableObject {
     var interval: Double { didSet { d.set(interval, forKey: "interval") } }
 
     init() {
+        // New installs follow the system; existing users keep the dark look they had.
+        // Checked before register(defaults:) so object(forKey:) sees only stored values.
+        let existingKeys = ["panelScale", "panelOpacity", "clickThrough", "interval", "collapsedSections",
+                            "hiddenSections", "expandedAreas", "memoHeight", "terminalHeight", "memoDefaultLang",
+                            "appLanguage", "frameW"]
+        let d = self.d
+        if !Demo.isOn, d.object(forKey: "theme") == nil, existingKeys.contains(where: { d.object(forKey: $0) != nil }) {
+            d.set(AppTheme.dark.rawValue, forKey: "theme")
+        }
         d.register(defaults: [
             "panelScale": 1.0,
             "panelOpacity": 1.0,
