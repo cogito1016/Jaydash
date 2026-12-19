@@ -316,7 +316,7 @@ private struct ProcessRow: View {
                 .font(.system(size: 9 * k, weight: .semibold))
                 .foregroundColor(Palette.text2)
                 .frame(width: 20 * k, height: 20 * k)
-                .background(RoundedRectangle(cornerRadius: 5 * k).fill(Color.white.opacity(0.08)))
+                .background(RoundedRectangle(cornerRadius: 5 * k).fill(Palette.track))
         }
     }
 }

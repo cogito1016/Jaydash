@@ -78,6 +78,32 @@ final class HUDHostingView: NSHostingView<SidebarView> {
 /// - Header row: drag to move, double-click to fit screen height / restore
 /// - Four edges and four corners: drag to resize
 /// Clicks anywhere else pass through to the SwiftUI content below.
+/// Opaque panel background. Layer colors are CGColors, which don't follow appearance changes on their own,
+/// so they are resolved again whenever the effective appearance changes.
+final class PanelBackground: NSView {
+    var onAppearanceChange: (() -> Void)?
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        guard let layer else { return }
+        layer.backgroundColor = NSPalette.panel.cgColor
+        layer.borderColor = NSPalette.panelBorder.cgColor
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+        onAppearanceChange?()
+    }
+}
+
 final class WindowChrome: NSView {
     struct Edges: OptionSet, Hashable {
         let rawValue: Int
@@ -185,12 +211,18 @@ final class WindowChrome: NSView {
         let k = scale()
         let w: CGFloat = 36 * k, h: CGFloat = 4
         let pill = NSRect(x: (bounds.width - w) / 2, y: bounds.height - h - 3, width: w, height: h)
-        NSColor(white: 1, alpha: 0.18).setFill()
+        NSPalette.handle.setFill()
         NSBezierPath(roundedRect: pill, xRadius: h / 2, yRadius: h / 2).fill()
     }
 
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
+        needsDisplay = true
+    }
+
+    // The handle color depends on Light/Dark
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
         needsDisplay = true
     }
 
@@ -240,7 +272,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     private var sections: [PanelSection] = []
     private var panel: HUDPanel!
-    private var background: NSView!
+    private var background: PanelBackground!
     private var statusItem: NSStatusItem!
     private let menu = NSMenu()
     private var hotKey: HotKey?
@@ -284,6 +316,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         prefs.$collapsed.combineLatest(prefs.$hidden)
             .dropFirst()
             .sink { [weak self] _ in DispatchQueue.main.async { self?.updateActivity() } }
+            .store(in: &cancellables)
+        prefs.$theme
+            .dropFirst()
+            .sink { [weak self] value in self?.panel.appearance = (AppTheme(rawValue: value) ?? .system).appearance }
             .store(in: &cancellables)
         prefs.$scale
             .dropFirst()
@@ -390,25 +426,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
 
     private func buildPanel() {
         panel = HUDPanel(contentRect: NSRect(x: 0, y: 0, width: HUDLayout.baseWidth, height: 600))
-        panel.appearance = NSAppearance(named: .darkAqua)
+        panel.appearance = (AppTheme(rawValue: prefs.theme) ?? .system).appearance
         panel.alphaValue = prefs.opacity
         panel.ignoresMouseEvents = prefs.clickThrough
         applyPinned()
 
         // Opaque solid background (nothing shows through)
-        background = NSView()
-        background.wantsLayer = true
-        background.appearance = NSAppearance(named: .darkAqua)
+        background = PanelBackground()
         background.autoresizingMask = [.width, .height]
         if let layer = background.layer {
-            layer.backgroundColor = NSColor(srgbRed: 0.086, green: 0.090, blue: 0.102, alpha: 1).cgColor
-            layer.borderColor = NSColor(white: 1, alpha: 0.09).cgColor
             layer.borderWidth = 0.5
             layer.cornerCurve = .continuous
             layer.cornerRadius = 14 * CGFloat(prefs.scale)
             layer.masksToBounds = true
         }
         panel.contentView = background
+        background.onAppearanceChange = { [weak self] in self?.appearanceChanged() }
+        appearanceChanged()
 
         let root = SidebarView(prefs: prefs, system: system, terminal: terminal, memo: memo,
                                sections: sections) { [weak self] in
@@ -441,6 +475,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     /// Pinned: above other windows. Unpinned: a normal window that other windows can cover.
     private func applyPinned() {
         panel.level = prefs.pinned ? .floating : .normal
+    }
+
+    /// Light/Dark changed (theme menu or, with the system theme, macOS settings)
+    private func appearanceChanged() {
+        terminal.applyAppearance(panel.effectiveAppearance)
     }
 
     /// Default position: left side of the main screen, full height
@@ -585,6 +624,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         }
         addSubmenu(to: menu, S.language, languageMenu)
 
+        let themeMenu = NSMenu()
+        for theme in AppTheme.allCases {
+            let title: String
+            switch theme {
+            case .system: title = S.themeSystem
+            case .dark: title = S.themeDark
+            case .light: title = S.themeLight
+            }
+            let item = addItem(to: themeMenu, title, #selector(setTheme(_:)), on: prefs.theme == theme.rawValue)
+            item.representedObject = theme.rawValue
+        }
+        addSubmenu(to: menu, S.theme, themeMenu)
+
         menu.addItem(.separator())
         addItem(to: menu, S.launchAtLogin, #selector(toggleLoginItem),
                 on: SMAppService.mainApp.status == .enabled)
@@ -699,6 +751,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     @objc private func setLanguage(_ sender: NSMenuItem) {
         guard let code = sender.representedObject as? String else { return }
         prefs.language = code
+    }
+
+    @objc private func setTheme(_ sender: NSMenuItem) {
+        guard let value = sender.representedObject as? String else { return }
+        prefs.theme = value
     }
 
     @objc private func togglePinned() {

@@ -5,7 +5,7 @@ import SwiftUI
 ///
 ///   Jaydash --demo                                    run with sample data
 ///   JAYDASH_DEMO=1 Jaydash                            same, via environment
-///   Jaydash --screenshot out.png [--lang en|ko] [--view month]
+///   Jaydash --screenshot out.png [--lang en|ko] [--view month] [--theme dark|light]
 ///                                                     render the panel to a PNG and quit (implies --demo)
 ///
 /// Demo mode never touches the real settings or memo: settings go to a separate, throw-away defaults suite
@@ -16,6 +16,9 @@ enum Demo {
     static let screenshotPath: String? = value(after: "--screenshot")
     static let screenshotLanguage: AppLanguage? = value(after: "--lang").flatMap(AppLanguage.init(rawValue:))
     static let screenshotView: String? = value(after: "--view")
+    /// Screenshots are dark unless `--theme light` is given, so README images don't depend on the Mac's setting
+    static let screenshotTheme: AppTheme? = screenshotPath == nil ? nil
+        : (value(after: "--theme").flatMap(AppTheme.init(rawValue:)) ?? .dark)
 
     static let isOn: Bool = args.contains("--demo") || screenshotPath != nil
         || ProcessInfo.processInfo.environment["JAYDASH_DEMO"] == "1"

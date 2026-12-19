@@ -21,6 +21,9 @@ final class Prefs: ObservableObject {
         }
     }
 
+    /// Color theme (AppTheme.rawValue: system / dark / light)
+    @Published var theme: String { didSet { d.set(theme, forKey: "theme") } }
+
     var opacity: Double { didSet { d.set(opacity, forKey: "panelOpacity") } }
     var clickThrough: Bool { didSet { d.set(clickThrough, forKey: "clickThrough") } }
     /// Keep the panel above other windows (off = a normal window that others can cover)
@@ -28,6 +31,15 @@ final class Prefs: ObservableObject {
     var interval: Double { didSet { d.set(interval, forKey: "interval") } }
 
     init() {
+        // New installs follow the system; existing users keep the dark look they had.
+        // Checked before register(defaults:) so object(forKey:) sees only stored values.
+        let existingKeys = ["panelScale", "panelOpacity", "clickThrough", "interval", "collapsedSections",
+                            "hiddenSections", "expandedAreas", "memoHeight", "terminalHeight", "memoDefaultLang",
+                            "appLanguage", "frameW"]
+        let d = self.d
+        if !Demo.isOn, d.object(forKey: "theme") == nil, existingKeys.contains(where: { d.object(forKey: $0) != nil }) {
+            d.set(AppTheme.dark.rawValue, forKey: "theme")
+        }
         d.register(defaults: [
             "panelScale": 1.0,
             "panelOpacity": 1.0,
@@ -38,6 +50,7 @@ final class Prefs: ObservableObject {
             "terminalHeight": 200.0,
             "memoDefaultLang": "markdown",
             "appLanguage": AppLanguage.system.rawValue,
+            "theme": AppTheme.system.rawValue,
         ])
         scale = d.double(forKey: "panelScale")
         opacity = d.double(forKey: "panelOpacity")
@@ -51,6 +64,7 @@ final class Prefs: ObservableObject {
         terminalHeight = d.double(forKey: "terminalHeight")
         memoDefaultLang = d.string(forKey: "memoDefaultLang") ?? "markdown"
         language = Demo.screenshotLanguage?.rawValue ?? d.string(forKey: "appLanguage") ?? AppLanguage.system.rawValue
+        theme = Demo.screenshotTheme?.rawValue ?? d.string(forKey: "theme") ?? AppTheme.system.rawValue
         L10n.selected = AppLanguage(rawValue: language) ?? .system
     }
 

@@ -73,11 +73,21 @@ Docker needs no permission. The section fills in as soon as a `docker` CLI is fo
 | Memo: merge with the block above | **⌫** at the start of a block |
 | Quit | ⋯ → Quit |
 
-The **⋯ menu** has: show/hide sections, which calendars to show, text size (85–150%), opacity, system refresh interval, click-through (the panel ignores the mouse so you can click what's underneath; turn it off from the menu bar icon), keep on top (on by default; turn it off and the panel becomes a normal window that others can cover, and a click or **⌥⌘\\** brings it back to the front), language, launch at login, and reset position.
+The **⋯ menu** has: show/hide sections, which calendars to show, text size (85–150%), opacity, system refresh interval, click-through (the panel ignores the mouse so you can click what's underneath; turn it off from the menu bar icon), keep on top (on by default; turn it off and the panel becomes a normal window that others can cover, and a click or **⌥⌘\\** brings it back to the front), language, theme, launch at login, and reset position.
 
 ## Language
 
 The UI is available in **English** and **Korean**. By default Jaydash follows the first preferred language in macOS settings. To pick one explicitly, use **⋯ → Language / 언어**: System Default, 한국어, or English. The change applies immediately.
+
+## Theme
+
+**⋯ → Theme**: System Default (the default; follows Light/Dark in macOS settings and switches live), Dark, or Light. The memo and terminal follow the theme too.
+
+If you're upgrading from a version without themes, Jaydash keeps the Dark theme you had; new installs start on System Default. Shell prompt themes made for dark backgrounds (for example Powerlevel10k) can be hard to read in Light; use Dark in that case.
+
+<p align="center">
+  <img src="docs/images/jaydash-light-en.png" alt="Jaydash in the light theme" width="300">
+</p>
 
 ## Data and privacy
 
@@ -146,9 +156,10 @@ The binary accepts a few flags for screenshots and demos. They use built-in samp
 .build/release/Jaydash --demo                                   # run with sample data (or JAYDASH_DEMO=1)
 .build/release/Jaydash --screenshot docs/images/jaydash-en.png --lang en
 .build/release/Jaydash --screenshot docs/images/jaydash-month-ko.png --lang ko --view month
+.build/release/Jaydash --screenshot /tmp/jaydash-light.png --theme light
 ```
 
-`--screenshot` renders the panel's own content to a 2× PNG and quits. It draws only the app's own views, so no Screen Recording permission is needed.
+`--screenshot` renders the panel's own content to a 2× PNG and quits. Screenshots use the dark theme unless `--theme light` is given. It draws only the app's own views, so no Screen Recording permission is needed.
 
 ### Project layout
 

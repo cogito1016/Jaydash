@@ -233,14 +233,14 @@ struct MemoPanel: View {
             if !collapsed {
                 MemoEditor(store: store, prefs: prefs, fontSize: 11.5 * k)
                     .frame(height: CGFloat(prefs.memoHeight) * k)
-                    .background(RoundedRectangle(cornerRadius: 8 * k, style: .continuous).fill(Color.black.opacity(0.25)))
+                    .background(RoundedRectangle(cornerRadius: 8 * k, style: .continuous).fill(Palette.editorBG))
                     .overlay(RoundedRectangle(cornerRadius: 8 * k, style: .continuous)
                         .strokeBorder(Palette.cardStroke, lineWidth: 0.5))
                     .clipShape(RoundedRectangle(cornerRadius: 8 * k, style: .continuous))
 
                 // Memo height handle
                 Capsule()
-                    .fill(Color.white.opacity(0.16))
+                    .fill(Palette.handle)
                     .frame(width: 30 * k, height: 3)
                     .frame(maxWidth: .infinity)
                     .frame(height: 8 * k)
@@ -294,7 +294,7 @@ struct MemoPanel: View {
         .foregroundColor(Palette.text3)
         .padding(.horizontal, 6 * k)
         .frame(height: 15 * k)
-        .background(Capsule().fill(Color.white.opacity(0.07)))
+        .background(Capsule().fill(Palette.fill))
         .contentShape(Capsule())
     }
 }
@@ -362,8 +362,9 @@ struct MemoEditor: NSViewRepresentable {
         tv.isAutomaticTextReplacementEnabled = false
         tv.isAutomaticSpellingCorrectionEnabled = false
         tv.isContinuousSpellCheckingEnabled = false
-        tv.insertionPointColor = NSColor(white: 0.95, alpha: 1)
-        tv.selectedTextAttributes = [.backgroundColor: NSColor(srgbRed: 0.42, green: 0.66, blue: 1, alpha: 0.35)]
+        tv.insertionPointColor = .themed(dark: NSColor(white: 0.95, alpha: 1), light: NSColor(white: 0.1, alpha: 1))
+        tv.selectedTextAttributes = [.backgroundColor: NSColor.themed(dark: .rgb(0.42, 0.66, 1, 0.35),
+                                                                      light: .rgb(0.13, 0.42, 0.90, 0.22))]
         let prefs = self.prefs
         tv.defaultLang = { MemoLang(token: prefs.memoDefaultLang) }
         tv.delegate = context.coordinator
@@ -748,11 +749,11 @@ final class BlockLayoutManager: NSLayoutManager {
                     path.move(to: NSPoint(x: origin.x + used.maxX + 6, y: y))
                     path.line(to: NSPoint(x: origin.x + rect.maxX - 2, y: y))
                     path.lineWidth = 1
-                    NSColor(white: 1, alpha: 0.13).setStroke()
+                    NSColor.themed(dark: NSColor(white: 1, alpha: 0.13), light: NSColor(white: 0, alpha: 0.12)).setStroke()
                     path.stroke()
                 } else if let idx = ts.attribute(.memoBlockIndex, at: ci, effectiveRange: nil) as? Int, idx % 2 == 1 {
                     // Odd-numbered blocks get a slightly lighter background so block boundaries are visible
-                    NSColor(white: 1, alpha: 0.035).setFill()
+                    NSColor.themed(dark: NSColor(white: 1, alpha: 0.035), light: NSColor(white: 0, alpha: 0.03)).setFill()
                     NSRect(x: origin.x + rect.minX, y: origin.y + rect.minY,
                            width: rect.width, height: rect.height).fill()
                 }
@@ -785,18 +786,23 @@ final class BlockHighlighter: NSObject {
     private static let link = re(#"\[[^\]\n]+\]\([^)\n]+\)|https?://[^\s)>]+"#)
     private static let rule = re(#"^(?:-{3,}|\*{3,}|_{3,})[ \t]*$"#)
 
-    private let textColor = NSColor(white: 0.87, alpha: 1)
-    private let dimColor = NSColor(white: 1, alpha: 0.35)
-    private let accent = NSColor(srgbRed: 0.42, green: 0.66, blue: 1.0, alpha: 1)
-    private let codeColor = NSColor(srgbRed: 1.0, green: 0.74, blue: 0.48, alpha: 1)
-    private let codeBG = NSColor(white: 1, alpha: 0.07)
-    private let okColor = NSColor(srgbRed: 0.34, green: 0.86, blue: 0.54, alpha: 1)
-    private let warnColor = NSColor(srgbRed: 1.0, green: 0.72, blue: 0.30, alpha: 1)
+    // Each color has a dark and a light variant and resolves when the text is drawn
+    private let textColor = NSColor.themed(dark: NSColor(white: 0.87, alpha: 1), light: NSColor(white: 0.13, alpha: 1))
+    private let strongColor = NSColor.themed(dark: .white, light: .black)
+    private let dimColor = NSColor.themed(dark: NSColor(white: 1, alpha: 0.35), light: NSColor(white: 0, alpha: 0.38))
+    private let faintColor = NSColor.themed(dark: NSColor(white: 1, alpha: 0.18), light: NSColor(white: 0, alpha: 0.20))
+    private let quoteColor = NSColor.themed(dark: NSColor(white: 1, alpha: 0.6), light: NSColor(white: 0, alpha: 0.55))
+    private let accent = NSPalette.accent
+    private let accentDim = NSColor.themed(dark: .rgb(0.42, 0.66, 1.0, 0.72), light: .rgb(0.13, 0.42, 0.90, 0.72))
+    private let codeColor = NSColor.themed(dark: .rgb(1.0, 0.74, 0.48), light: .rgb(0.72, 0.36, 0.04))
+    private let codeBG = NSColor.themed(dark: NSColor(white: 1, alpha: 0.07), light: NSColor(white: 0, alpha: 0.05))
+    private let okColor = NSPalette.ok
+    private let warnColor = NSPalette.warn
     // code
-    private let keywordColor = NSColor(srgbRed: 0.80, green: 0.58, blue: 1.0, alpha: 1)
-    private let stringColor = NSColor(srgbRed: 0.62, green: 0.86, blue: 0.50, alpha: 1)
-    private let commentColor = NSColor(white: 1, alpha: 0.38)
-    private let builtinColor = NSColor(srgbRed: 0.40, green: 0.85, blue: 0.85, alpha: 1)
+    private let keywordColor = NSColor.themed(dark: .rgb(0.80, 0.58, 1.0), light: .rgb(0.55, 0.25, 0.80))
+    private let stringColor = NSColor.themed(dark: .rgb(0.62, 0.86, 0.50), light: .rgb(0.20, 0.50, 0.12))
+    private let commentColor = NSColor.themed(dark: NSColor(white: 1, alpha: 0.38), light: NSColor(white: 0, alpha: 0.42))
+    private let builtinColor = NSColor.themed(dark: .rgb(0.40, 0.85, 0.85), light: .rgb(0.00, 0.47, 0.52))
 
     var baseAttributes: [NSAttributedString.Key: Any] {
         [.font: NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular), .foregroundColor: textColor]
@@ -829,10 +835,10 @@ final class BlockHighlighter: NSObject {
         para.paragraphSpacingBefore = 3
         para.paragraphSpacing = 2
         ts.addAttributes([.font: NSFont.monospacedSystemFont(ofSize: fontSize * 0.78, weight: .semibold),
-                          .foregroundColor: accent.withAlphaComponent(0.7),
+                          .foregroundColor: accentDim,
                           .paragraphStyle: para,
                           .memoHeader: b.lang.rawValue], range: b.header)
-        ts.addAttribute(.foregroundColor, value: NSColor(white: 1, alpha: 0.18),
+        ts.addAttribute(.foregroundColor, value: faintColor,
                         range: NSRange(location: b.header.location, length: min(3, b.header.length)))
     }
 
@@ -871,11 +877,11 @@ final class BlockHighlighter: NSObject {
             let level = m.range(at: 1).length
             let size = fontSize + CGFloat(max(0, 4 - level)) * 1.5
             ts.addAttributes([.font: NSFont.monospacedSystemFont(ofSize: size, weight: .bold),
-                              .foregroundColor: NSColor.white], range: m.range)
-            ts.addAttribute(.foregroundColor, value: accent.withAlphaComponent(0.75), range: m.range(at: 1))
+                              .foregroundColor: strongColor], range: m.range)
+            ts.addAttribute(.foregroundColor, value: accentDim, range: m.range(at: 1))
         }
         for m in matches(Self.bold) {
-            ts.addAttributes([.font: boldFont, .foregroundColor: NSColor.white], range: m.range)
+            ts.addAttributes([.font: boldFont, .foregroundColor: strongColor], range: m.range)
         }
         for m in matches(Self.italic) {
             ts.addAttribute(.font, value: italicFont, range: m.range)
@@ -896,7 +902,7 @@ final class BlockHighlighter: NSObject {
                              range: m.range(at: 2))
         }
         for m in matches(Self.quote) {
-            ts.addAttributes([.foregroundColor: NSColor(white: 1, alpha: 0.6), .font: italicFont], range: m.range)
+            ts.addAttributes([.foregroundColor: quoteColor, .font: italicFont], range: m.range)
         }
         for m in matches(Self.link) {
             ts.addAttributes([.foregroundColor: accent, .underlineStyle: NSUnderlineStyle.single.rawValue],

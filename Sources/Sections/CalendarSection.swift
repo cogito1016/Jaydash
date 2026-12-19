@@ -793,7 +793,7 @@ private struct MonthCalendarView: View {
             .padding(.vertical, 2 * k)
             .background(
                 RoundedRectangle(cornerRadius: 6 * k, style: .continuous)
-                    .fill(isSelected ? Color.white.opacity(0.10) : Color.clear)
+                    .fill(isSelected ? Palette.selection : Color.clear)
             )
             .contentShape(Rectangle())
         }
