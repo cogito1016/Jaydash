@@ -258,12 +258,34 @@ final class WindowChrome: NSView {
         case .drag:
             return .openHand
         case .resize(let e):
+            #if compiler(>=6.0) // macOS 15 SDK: proper edge and corner (diagonal) pointers
+            if #available(macOS 15, *), let position = frameResizePosition(e) {
+                return .frameResize(position: position, directions: .all)
+            }
+            #endif
             if (e.contains(.left) || e.contains(.right)) && !(e.contains(.top) || e.contains(.bottom)) {
                 return .resizeLeftRight
             }
             return .resizeUpDown
         }
     }
+
+    #if compiler(>=6.0)
+    @available(macOS 15, *)
+    private func frameResizePosition(_ e: Edges) -> NSCursor.FrameResizePosition? {
+        switch (e.contains(.top), e.contains(.bottom), e.contains(.left), e.contains(.right)) {
+        case (true, _, true, _): return .topLeft
+        case (true, _, _, true): return .topRight
+        case (_, true, true, _): return .bottomLeft
+        case (_, true, _, true): return .bottomRight
+        case (true, _, _, _): return .top
+        case (_, true, _, _): return .bottom
+        case (_, _, true, _): return .left
+        case (_, _, _, true): return .right
+        default: return nil
+        }
+    }
+    #endif
 }
 
 // MARK: - App delegate
