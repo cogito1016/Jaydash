@@ -105,6 +105,7 @@ If you're upgrading from a version without themes, Jaydash keeps the Dark theme 
 |---|---|
 | `swift: command not found` | Run `xcode-select --install`, then build again. |
 | Build fails resolving SwiftTerm | Check your internet connection. If you edited `Package.swift`, note that SwiftTerm 1.19+ needs Swift 6.0 and 1.99+ needs Swift 6.2. |
+| Build fails with `unable to spawn process 'metal'` (SwiftTerm's `Shaders.metal`) | `build.sh` retries automatically with an older SDK from Command Line Tools. If none is installed, install Xcode from the App Store, then run `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`. |
 | Schedule says calendar access is required | Turn Jaydash on in System Settings → Privacy & Security → Calendars, then click **Check Again**. |
 | Calendar access is asked again after rebuilding | Expected: each build gets a new ad-hoc signature, so macOS asks once more. |
 | Google events don't appear | Add the Google account in the macOS Calendar app first. |

@@ -19,8 +19,22 @@ if [[ ! -d .build/checkouts/SwiftTerm ]]; then
   echo "▶ First build: downloading SwiftTerm (1–2 min)…"
 fi
 echo "▶ Building ($ARCH)…"
-swift build -c release --arch "$ARCH"
-BIN_DIR="$(swift build -c release --arch "$ARCH" --show-bin-path)"
+BUILD=(swift build -c release --arch "$ARCH")
+if ! "${BUILD[@]}"; then
+  # Newer Command Line Tools SDKs need the Metal toolchain for SwiftTerm, which CLT lacks; an older SDK still builds
+  if xcrun -f metal >/dev/null 2>&1; then exit 1; fi
+  SDK="$(ls -d /Library/Developer/CommandLineTools/SDKs/MacOSX2[0-6]*.sdk 2>/dev/null | sort -V | tail -1 || true)"
+  if [[ -z "$SDK" ]]; then
+    echo "❌ Command Line Tools without the Metal toolchain can't build SwiftTerm."
+    echo "   Install Xcode from the App Store, then run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer"
+    exit 1
+  fi
+  echo "▶ Metal toolchain not found; retrying with $(basename "$SDK")…"
+  export SDKROOT="$SDK"
+  BUILD+=(--build-system native)
+  "${BUILD[@]}"
+fi
+BIN_DIR="$("${BUILD[@]}" --show-bin-path)"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
