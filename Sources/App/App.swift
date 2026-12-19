@@ -167,7 +167,9 @@ final class WindowChrome: NSView {
                 NSCursor.openHand.set()
             }
         case .resize(let edges):
+            cursor(for: .resize(edges)).set()
             resize(edges)
+            cursor(for: zone(at: convert(window?.mouseLocationOutsideOfEventStream ?? .zero, from: nil))).set()
         case .none:
             break
         }
@@ -203,6 +205,7 @@ final class WindowChrome: NSView {
             if edges.contains(.bottom) { minY = max(screen.minY, min(start.minY + dy, maxY - minH)) }
 
             window.setFrame(NSRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY), display: true)
+            self.cursor(for: .resize(edges)).set()
         }
     }
 
@@ -237,7 +240,8 @@ final class WindowChrome: NSView {
 
     override func mouseMoved(with event: NSEvent) {
         let z = zone(at: convert(event.locationInWindow, from: nil))
-        guard z != lastZone else { return }
+        // Views underneath (SwiftUI) may reset the pointer, so keep setting it while over an edge or the header
+        guard z != lastZone || z != .none else { return }
         lastZone = z
         cursor(for: z).set()
     }
