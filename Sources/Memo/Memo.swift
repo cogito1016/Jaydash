@@ -648,6 +648,9 @@ final class BlockTextView: NSTextView {
 
     /// Clicking [ ] / [x] in a markdown block toggles it
     override func mouseDown(with event: NSEvent) {
+        // Same as the terminal: take key input on every click, while the other app stays active
+        window?.makeKey()
+        window?.makeFirstResponder(self)
         if let lm = layoutManager, let tc = textContainer, event.clickCount == 1,
            !event.modifierFlags.contains(.shift) {
             var p = convert(event.locationInWindow, from: nil)
