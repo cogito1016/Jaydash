@@ -646,6 +646,9 @@ final class BlockTextView: NSTextView {
 
     // MARK: Checkboxes
 
+    /// Without this, AppKit drops the first click while the panel isn't key, and mouseDown never runs
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
     /// Clicking [ ] / [x] in a markdown block toggles it
     override func mouseDown(with event: NSEvent) {
         // Same as the terminal: take key input on every click, while the other app stays active
