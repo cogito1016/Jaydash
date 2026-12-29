@@ -57,6 +57,9 @@ final class SystemMonitor: ObservableObject {
     private var lastTime = ProcessInfo.processInfo.systemUptime
     private var tickCount = 0
     private var timer: Timer?
+    /// The free-space lookup asks a system service and can block, so it never runs on the main thread
+    private let volumeQueue = DispatchQueue(label: "hud.volume", qos: .utility)
+    private var volumeBusy = false
 
     init() {
         var ps: vm_size_t = 0
@@ -122,7 +125,7 @@ final class SystemMonitor: ObservableObject {
         if getloadavg(&la, 3) > 0 { s.load = la[0] }
 
         if tickCount % 10 == 0 {
-            sampleVolume(&s)
+            sampleVolume()
             sampleBattery(&s)
         }
         tickCount += 1
@@ -274,11 +277,19 @@ final class SystemMonitor: ObservableObject {
         return (Double(r - p.r) / dt, Double(w - p.w) / dt)
     }
 
-    private func sampleVolume(_ s: inout Snapshot) {
-        let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey]
-        if let v = try? URL(fileURLWithPath: "/").resourceValues(forKeys: keys) {
-            s.diskTotal = Int64(v.volumeTotalCapacity ?? 0)
-            s.diskFree = v.volumeAvailableCapacityForImportantUsage ?? 0
+    private func sampleVolume() {
+        guard !volumeBusy else { return }
+        volumeBusy = true
+        volumeQueue.async { [weak self] in
+            let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey]
+            let values = try? URL(fileURLWithPath: "/").resourceValues(forKeys: keys)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.volumeBusy = false
+                guard let values else { return }
+                self.snapshot.diskTotal = Int64(values.volumeTotalCapacity ?? 0)
+                self.snapshot.diskFree = values.volumeAvailableCapacityForImportantUsage ?? 0
+            }
         }
     }
 

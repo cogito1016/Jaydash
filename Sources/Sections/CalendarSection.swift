@@ -41,7 +41,14 @@ final class CalendarModel: NSObject, ObservableObject {
     /// Events per day shown in the month grid (6 weeks). Key = midnight of that day
     @Published private(set) var monthItems: [Date: [Item]] = [:]
 
+    /// False until the first fetch finishes, so the panel doesn't claim there are no events while still reading them
+    @Published private(set) var loaded = false
+
     private let store = EKEventStore()
+    /// EventKit fetches are synchronous and can be slow, so they never run on the main thread
+    private let queue = DispatchQueue(label: "hud.calendar", qos: .userInitiated)
+    private var fetching = false
+    private var fetchAgain = false
     private var timer: Timer?
     private var lastRemoteRefresh = Date.distantPast
     private var observers: [NSObjectProtocol] = []
@@ -99,7 +106,7 @@ final class CalendarModel: NSObject, ObservableObject {
         // (incoming changes trigger a reload via EKEventStoreChanged)
         if access == .granted, Date().timeIntervalSince(lastRemoteRefresh) > 300 {
             lastRemoteRefresh = Date()
-            store.refreshSourcesIfNecessary()
+            queue.async { [store] in store.refreshSourcesIfNecessary() }
         }
         reload()
     }
@@ -151,34 +158,86 @@ final class CalendarModel: NSObject, ObservableObject {
         if Demo.isOn {
             let current = now
             items = Demo.events(now: current).filter { $0.allDay || $0.end > current }
+            loaded = true
             if displayedMonth != nil { reloadMonth() }
             return
         }
-        let cal = Calendar.current
-        let startOfToday = cal.startOfDay(for: now)
-        guard let startOfTomorrow = cal.date(byAdding: .day, value: 1, to: startOfToday),
-              let end = cal.date(byAdding: .day, value: 2, to: startOfToday) else { return }
+        fetchEvents()
+    }
 
+    // MARK: Fetching (off the main thread)
+
+    private struct Request {
+        let now = Date()
+        let hiddenIDs: Set<String>
+        /// First run only: hide the Birthdays calendar by default
+        let hideBirthdays: Bool
+        /// Days of the month grid; nil while the month view is closed
+        let gridDays: [Date]?
+    }
+
+    private struct Response {
+        var items: [Item] = []
+        var monthItems: [Date: [Item]]?
+        var birthdayIDs: Set<String> = []
+    }
+
+    /// One fetch at a time; requests made while one is running are merged into a single follow-up fetch
+    private func fetchEvents() {
+        guard !fetching else { fetchAgain = true; return }
+        fetching = true
+        let request = Request(hiddenIDs: hiddenCalendarIDs, hideBirthdays: needsDefaultSelection,
+                              gridDays: displayedMonth.map { gridDays(for: $0) })
+        queue.async { [weak self, store] in
+            let response = Self.load(request, from: store)
+            DispatchQueue.main.async { self?.apply(response) }
+        }
+    }
+
+    private func apply(_ response: Response) {
+        fetching = false
         if needsDefaultSelection {
-            // First run only: hide the Birthdays calendar by default
             needsDefaultSelection = false
-            let birthdays = store.calendars(for: .event).filter { $0.type == .birthday }
-            hiddenCalendarIDs.formUnion(birthdays.map { $0.calendarIdentifier })
+            hiddenCalendarIDs.formUnion(response.birthdayIDs)
             Demo.defaults.set(Array(hiddenCalendarIDs), forKey: CalendarModel.hiddenKey)
         }
-        let current = now
-        items = fetch(from: startOfToday, to: end)
-            .filter { e in
-                if e.isAllDay { return e.startDate < startOfTomorrow && e.endDate > startOfToday }
-                return e.endDate > current
-            }
-            .map(Self.item)
-        if displayedMonth != nil { reloadMonth() }
+        items = response.items
+        if displayedMonth != nil, let month = response.monthItems { monthItems = month }
+        loaded = true
+        if fetchAgain {
+            fetchAgain = false
+            fetchEvents()
+        }
+    }
+
+    private static func load(_ request: Request, from store: EKEventStore) -> Response {
+        var response = Response()
+        var hidden = request.hiddenIDs
+        if request.hideBirthdays {
+            let birthdays = store.calendars(for: .event).filter { $0.type == .birthday }
+            response.birthdayIDs = Set(birthdays.map { $0.calendarIdentifier })
+            hidden.formUnion(response.birthdayIDs)
+        }
+        let cal = Calendar.current
+        let current = request.now
+        let startOfToday = cal.startOfDay(for: current)
+        if let startOfTomorrow = cal.date(byAdding: .day, value: 1, to: startOfToday),
+           let end = cal.date(byAdding: .day, value: 2, to: startOfToday) {
+            response.items = fetch(from: startOfToday, to: end, in: store, hiding: hidden)
+                .filter { e in
+                    if e.isAllDay { return e.startDate < startOfTomorrow && e.endDate > startOfToday }
+                    return e.endDate > current
+                }
+                .map(item)
+        }
+        if let days = request.gridDays { response.monthItems = month(days, in: store, hiding: hidden) }
+        return response
     }
 
     /// Events from visible calendars, excluding canceled/declined ones (sorted by start time)
-    private func fetch(from start: Date, to end: Date) -> [EKEvent] {
-        let visibleCalendars = store.calendars(for: .event).filter { !hiddenCalendarIDs.contains($0.calendarIdentifier) }
+    private static func fetch(from start: Date, to end: Date, in store: EKEventStore,
+                              hiding hidden: Set<String>) -> [EKEvent] {
+        let visibleCalendars = store.calendars(for: .event).filter { !hidden.contains($0.calendarIdentifier) }
         guard !visibleCalendars.isEmpty else { return [] }
         let pred = store.predicateForEvents(withStart: start, end: end, calendars: visibleCalendars)
         return store.events(matching: pred)
@@ -275,19 +334,23 @@ final class CalendarModel: NSObject, ObservableObject {
     }
 
     private func reloadMonth() {
-        guard access == .granted, let month = displayedMonth else { return }
+        guard access == .granted, displayedMonth != nil else { return }
         if Demo.isOn {
             let cal = Calendar.current
             monthItems = Dictionary(grouping: Demo.events(now: Date())) { cal.startOfDay(for: $0.start) }
             return
         }
-        let days = gridDays(for: month)
+        fetchEvents()
+    }
+
+    /// Events of the month grid, grouped by day
+    private static func month(_ days: [Date], in store: EKEventStore, hiding hidden: Set<String>) -> [Date: [Item]] {
         let cal = Calendar.current
         guard let gridStart = days.first, let last = days.last,
-              let gridEnd = cal.date(byAdding: .day, value: 1, to: last) else { return }
+              let gridEnd = cal.date(byAdding: .day, value: 1, to: last) else { return [:] }
         var out: [Date: [Item]] = [:]
-        for e in fetch(from: gridStart, to: gridEnd) {
-            let it = Self.item(e)
+        for e in fetch(from: gridStart, to: gridEnd, in: store, hiding: hidden) {
+            let it = item(e)
             // Multi-day events appear on every day they span (a day is excluded if the event ends exactly at its midnight)
             let start: Date = e.startDate, end: Date = e.endDate
             var day = max(cal.startOfDay(for: start), gridStart)
@@ -303,7 +366,7 @@ final class CalendarModel: NSObject, ObservableObject {
         for (k, v) in out {
             out[k] = v.sorted { a, b in a.allDay != b.allDay ? a.allDay : a.start < b.start }
         }
-        monthItems = out
+        return out
     }
 
     /// Find a video meeting link (Google Meet / Zoom / Teams, etc.)
@@ -450,6 +513,8 @@ struct CalendarView: View {
         case .granted:
             if model.displayedMonth != nil {
                 MonthCalendarView(model: model)
+            } else if !model.loaded {
+                EmptyState(symbol: "hourglass", text: S.checking)
             } else {
                 grantedView
                     // Clicking empty space in the section opens the month view (join buttons etc. still work)
