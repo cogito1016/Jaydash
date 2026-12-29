@@ -67,7 +67,7 @@ struct SystemSectionView: View {
                          sub: "\(pct(memFrac)) / \(gib(s.memTotal, digits: 0))G") {
                     Sparkline(values: s.memHist, maxValue: 1, color: memColor)
                 }
-                StatTile(label: S.disk, value: String(format: "%.0f GB", Double(s.diskFree) / 1e9),
+                StatTile(label: S.disk, value: s.diskTotal > 0 ? String(format: "%.0f GB", Double(s.diskFree) / 1e9) : "—",
                          color: Palette.text1, sub: S.free) {
                     VStack(alignment: .leading, spacing: 5 * k) {
                         Spacer(minLength: 0)
